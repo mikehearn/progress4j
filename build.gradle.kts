@@ -1,13 +1,13 @@
 
-import org.jetbrains.dokka.DokkaConfiguration
-import org.jetbrains.dokka.gradle.DokkaTaskPartial
+import org.jetbrains.dokka.gradle.DokkaExtension
+import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
 
 plugins {
     // Need the kotlin plugin for Dokka to work.
     kotlin("jvm") version "2.4.10"
 
     // Dokka for documentation site generation.
-    id("org.jetbrains.dokka") version "1.9.20"
+    id("org.jetbrains.dokka")
 }
 
 group = "dev.progress4j"
@@ -22,8 +22,18 @@ repositories {
     mavenCentral()
 }
 
-tasks.dokkaHtmlMultiModule {
+dokka {
     moduleName.set("progress4j")
+    dokkaPublications.html {
+        outputDirectory.set(layout.buildDirectory.dir("dokka/htmlMultiModule"))
+    }
+}
+dependencies {
+    subprojects.forEach { add("dokka", project(it.path)) }
+}
+tasks.register("dokkaHtmlMultiModule") {
+    group = "documentation"
+    dependsOn("dokkaGeneratePublicationHtml")
 }
 
 // Generate Javadoc for API module
@@ -53,7 +63,7 @@ subprojects {
     // Need to apply the Kotlin plugin for Dokka to run correctly.
     apply(plugin = "org.jetbrains.kotlin.jvm")
 
-    tasks.withType<DokkaTaskPartial>().configureEach {
+    extensions.configure<DokkaExtension> {
         dokkaSourceSets {
             configureEach {
                 includes.from("module.md")
@@ -64,7 +74,7 @@ subprojects {
                     suppress.set(true)
                 }
 
-                documentedVisibilities.set(listOf(DokkaConfiguration.Visibility.PUBLIC, DokkaConfiguration.Visibility.PROTECTED))
+                documentedVisibilities.set(setOf(VisibilityModifier.Public, VisibilityModifier.Protected))
 
                 jdkVersion.set(17)
 
